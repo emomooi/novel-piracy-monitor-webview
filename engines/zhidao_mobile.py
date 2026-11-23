@@ -45,7 +45,9 @@ class ZhidaoMobileEngine(BaseEngine):
                 if (u.startsWith('//')) u = 'https:' + u;
                 else if (u.startsWith('/')) u = 'https://zhidao.baidu.com' + u;
                 else if (!u.startsWith('http')) return '';
-                return u.split('#')[0];
+                const i = u.indexOf('#');
+                if (i < 0) return u;
+                return /^#!?\//.test(u.slice(i)) ? u : u.slice(0, i);
             };
 
             const pickUrl = (card) => {

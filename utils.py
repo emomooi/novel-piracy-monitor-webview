@@ -3,6 +3,8 @@ import json
 import re
 import sys
 import tempfile
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
 from config import *
 
 def log_suppressed_error(context, error):
@@ -259,6 +261,135 @@ def fmt_hms(seconds):
     h, rem = divmod(total, 3600)
     m, s = divmod(rem, 60)
     return f"{h:02d}:{m:02d}:{s:02d}"
+
+# ==================== 链接清洗 ====================
+# ★ 与插件 shared.js 的 dwCleanSiteUrl 同口径：宁可多留参数（最多多一条重复），
+#   也不能错删内容参数（链接打不开）。引擎落库 / 历史记录 / 白名单共用这一份。
+WEIBO_PAGE_SEG = {
+    'profile', 'status', 'ttarticle', 'u', 'n', 'tv', 'aj', 'p', 'like',
+    'album', 'follow', 'fans', 'detail', 'search', 'weibo',
+}
+# 内容 / 鉴权参数：命中即保留，绝不按追踪参数删
+KEEP_QUERY_PARAM_RE = re.compile(
+    r'^(pwd|id|p|kw|wd|q|word|ie|__biz|mid|idx|sn|chksm|xsec_token|aid|'
+    r'group_id|item_id|pn|code|uid|token|key|sign|t|type|page|pageno)$',
+    re.IGNORECASE,
+)
+TRACK_COMMON_PATTERNS = (
+    r'^utm_', r'^gclid$', r'^fbclid$', r'^spm', r'^scm', r'^vd_source$',
+    r'^log_from$', r'^wid$', r'^refer_flag$', r'^share_code$', r'^s_r$',
+    r'^_t$', r'^timestamp$', r'^entry$', r'^entrytime$', r'^xsec_source$',
+)
+# 这些参数在少数站可能是内容参数（如 ?from=book），只对已知长后缀站删
+TRACK_LOOSE_PATTERNS = (
+    r'^from$', r'^fr$', r'^share$', r'^share_source$', r'^share_medium$',
+    r'^share_token$', r'^refer$', r'^referer$', r'^referrer$', r'^is_video$',
+)
+TRACK_LOOSE_HOST_RE = re.compile(
+    r'(^|\.)(tieba\.baidu\.com|weibo\.(com|cn)|zhidao\.baidu\.com|toutiao\.com|'
+    r'zhihu\.com|bilibili\.com|xiaohongshu\.com)$',
+    re.IGNORECASE,
+)
+# 网盘 /s/<短码>：内容在路径，只保留提取码；UC 的 public 决定能否直接打开
+NETDISK_S_HOSTS = {
+    'pan.baidu.com', 'yun.baidu.com', 'pan.quark.cn',
+    'drive.quark.cn', 'drive.uc.cn', 'fast.uc.cn',
+}
+NETDISK_S_KEEP = {'pwd', 'password', 'public'}
+
+
+def strip_url_anchor(url):
+    """只去页面内锚点；#/ 或 #!/ 开头是前端路由，必须保留。"""
+    s = str(url or '')
+    i = s.find('#')
+    if i < 0:
+        return s
+    tail = s[i:]
+    return s if re.match(r'^#!?/', tail) else s[:i]
+
+
+def _weibo_post_seg(seg):
+    return bool(re.match(r'^[A-Za-z0-9]{6,}$', seg)) and seg.lower() not in WEIBO_PAGE_SEG
+
+
+def _drop_query_all(host, path):
+    """内容 ID 在路径里的详情页：整段丢 query（对齐插件规则）。"""
+    if host == 'zhidao.baidu.com' and re.match(r'^/question/', path):
+        return True
+    if re.match(r'^(www\.)?weibo\.com$', host, re.IGNORECASE):
+        if re.match(r'^/detail/\d+', path):
+            return True
+        m = re.match(r'^/(\d+)/([^/]+)/?$', path)
+        if m and _weibo_post_seg(m.group(2)):
+            return True
+    if re.match(r'^(www\.)?weibo\.cn$', host, re.IGNORECASE):
+        m = re.match(r'^/(\d+)/([^/]+)/?$', path)
+        if m and _weibo_post_seg(m.group(2)):
+            return True
+    if host == 'm.weibo.cn' and re.match(r'^/(detail|status)/\d+', path):
+        return True
+    return False
+
+
+def _should_drop_param(key, loose):
+    if not key or KEEP_QUERY_PARAM_RE.match(key):
+        return False
+    for pattern in TRACK_COMMON_PATTERNS:
+        if re.match(pattern, key, re.IGNORECASE):
+            return True
+    if loose:
+        for pattern in TRACK_LOOSE_PATTERNS:
+            if re.match(pattern, key, re.IGNORECASE):
+                return True
+    return False
+
+
+def clean_site_url(url):
+    """按站点清洗落库地址：去锚点 + 只删确定的追踪参数。
+
+    - 微信文章整站不动 query（搜狗签名链删一个参数就打不开）；
+    - 智能体真链保留 query（会话参数丢了没法重现对话）；
+    - 跳转壳（/link、/jump）的 query 只是跟踪参数，整段丢掉；
+    - 网盘 /s/<短码> 只留 pwd / password / UC 的 public；
+    - 知道 /question/、微博详情把 query 整段丢掉。
+    """
+    s = strip_url_anchor(url)
+    try:
+        parts = urlsplit(s)
+    except Exception:
+        return s
+    host = (parts.hostname or '').lower()
+    path = parts.path or ''
+    if host == 'mp.weixin.qq.com':
+        return s
+    if host.endswith('.smartapps.baidu.com'):
+        return s
+    if '/link' in path or '/jump' in path:
+        return urlunsplit((parts.scheme, parts.netloc, path, '', ''))
+    if host in NETDISK_S_HOSTS and re.match(r'^/s/[A-Za-z0-9_-]+/?$', path):
+        keep = [
+            (k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+            if v and k.lower() in NETDISK_S_KEEP
+        ]
+        return urlunsplit(
+            (parts.scheme, parts.netloc, path, urlencode(keep), '')
+        )
+    if _drop_query_all(host, path):
+        return urlunsplit((parts.scheme, parts.netloc, path, '', ''))
+    if not parts.query:
+        return s
+    loose = bool(TRACK_LOOSE_HOST_RE.search(host))
+    kept = []
+    changed = False
+    for key, value in parse_qsl(parts.query, keep_blank_values=True):
+        if _should_drop_param(key, loose):
+            changed = True
+        else:
+            kept.append((key, value))
+    if not changed:
+        return s
+    return urlunsplit((parts.scheme, parts.netloc, path, urlencode(kept), ''))
+
 
 # ==================== 工具函数 ====================
 def is_relative_date(date_str):

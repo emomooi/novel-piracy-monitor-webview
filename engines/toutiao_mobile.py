@@ -41,13 +41,13 @@ class ToutiaoMobileEngine(BaseEngine):
                         nested_qs = parse_qs(nested.query)
                         h5_url = (nested_qs.get('h5_url') or [''])[0]
                         if h5_url:
-                            return unquote(h5_url).split('?')[0].split('#')[0]
+                            return unquote(h5_url)
                     except Exception as exc:
                         log_suppressed_error("头条中间页链接解析失败，使用外层链接", exc)
                         pass
-                    return target.split('?')[0].split('#')[0]
+                    return target
                 return ''
-            return href.split('?')[0].split('#')[0]
+            return href
         except Exception as exc:
             log_suppressed_error("头条链接解析失败，返回空链接", exc)
             return ''

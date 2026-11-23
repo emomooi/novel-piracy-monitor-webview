@@ -46,9 +46,10 @@ class TiebaEngine(BaseEngine):
                         if (href.startsWith('//')) href = 'https:' + href;
                         else if (href.startsWith('/')) href = 'https://tieba.baidu.com' + href;
                         else if (!href.startsWith('http')) return;
-                        const cleanUrl = href.split('?')[0].split('#')[0];
-                        if (seen.has(cleanUrl)) return;
-                        seen.add(cleanUrl);
+                        // ★ 去重 key 忽略 query；落库地址保留完整 query，交给 Python 统一清洗
+                        const key = href.split('?')[0].split('#')[0];
+                        if (seen.has(key)) return;
+                        seen.add(key);
                         let summary = '';
                         const absEl = block.querySelector('.abstract-wrap span');
                         if (absEl) summary = (absEl.innerText || '').trim();
@@ -61,7 +62,7 @@ class TiebaEngine(BaseEngine):
                         const blockText = (block.innerText || '').replace(/\s+/g, ' ');
                         const dm = blockText.match(/发布于\s*(\d{4}[-\/]\d{1,2}[-\/]\d{1,2})/);
                         if (dm) date = dm[1];
-                        results.push({ title, url: cleanUrl, date, author, summary });
+                        results.push({ title, url: href, date, author, summary });
                     });
                     return {
                         results: results,

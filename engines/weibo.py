@@ -55,10 +55,11 @@ class WeiboEngine(BaseEngine):
                         let clean = href;
                         if (clean.startsWith('//')) clean = 'https:' + clean;
                         if (!clean.startsWith('http')) return;
-                        clean = clean.split('?')[0].split('#')[0];
                         if (clean.includes('s.weibo.com')) return;
-                        if (seen.has(clean)) return;
-                        seen.add(clean);
+                        // ★ 去重 key 忽略 query；落库地址保留完整，交给 Python 按微博详情规则清洗
+                        const key = clean.split('?')[0].split('#')[0];
+                        if (seen.has(key)) return;
+                        seen.add(key);
 
                         const summaryEl = block.querySelector('.txt, .content, .text, .feed_text, .summary') || block;
                         let summary = (summaryEl.innerText || '').replace(title, '').trim();

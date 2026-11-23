@@ -106,9 +106,10 @@ class SogouMobileEngine(BaseEngine):
                             finalUrl = longHref;
                         }
                         if (!finalUrl) continue;
-                        finalUrl = finalUrl.split('?')[0].split('#')[0];
-                        if (seen.has(finalUrl)) continue;
-                        seen.add(finalUrl);
+                        // ★ 去重 key 忽略 query，落库地址保留完整 query，交给 Python 统一清洗
+                        const key = finalUrl.split('?')[0].split('#')[0];
+                        if (seen.has(key)) continue;
+                        seen.add(key);
 
                         const sumEl = block.querySelector('.space-txt, .fz-mid, .text-layout, .str-text-info, .str_info, p');
                         let summary = sumEl ? (sumEl.innerText || '').replace(title, '').trim() : '';

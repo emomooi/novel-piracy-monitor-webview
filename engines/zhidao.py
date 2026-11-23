@@ -41,9 +41,10 @@ class ZhidaoEngine(BaseEngine):
                         if (href.startsWith('//')) href = 'https:' + href;
                         else if (href.startsWith('/')) href = 'https://zhidao.baidu.com' + href;
                         else if (!href.startsWith('http')) return;
-                        const cleanUrl = href.split('?')[0].split('#')[0];
-                        if (seen.has(cleanUrl)) return;
-                        seen.add(cleanUrl);
+                        // ★ 去重 key 忽略 query；落库地址保留完整 query，交给 Python 统一清洗
+                        const key = href.split('?')[0].split('#')[0];
+                        if (seen.has(key)) return;
+                        seen.add(key);
                         const title = (a.innerText || '').trim();
                         if (!title || title.length < 5) return;
                         let container = a;
@@ -61,7 +62,7 @@ class ZhidaoEngine(BaseEngine):
                             const relDate = summary.match(/\d+\s*(?:秒|分钟|小时|天|周|个月|年)\s*之?前|刚刚|昨天|前天|今天/);
                             if (relDate) date = relDate[0];
                         }
-                        results.push({ title, url: cleanUrl, date, author: '百度知道',
+                        results.push({ title, url: href, date, author: '百度知道',
                                        summary: summary || '（无摘要）' });
                     });
                     return results;

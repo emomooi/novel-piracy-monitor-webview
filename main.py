@@ -38,7 +38,7 @@ from config import (
     QUARK_ENTRYPOINTS,
 )
 from engines import ENGINE_MAP
-from utils import title_or_summary_matches, save_json, migrate_old_files
+from utils import clean_site_url, title_or_summary_matches, save_json, migrate_old_files
 
 import single_instance
 
@@ -122,6 +122,7 @@ _displayed_urls_lock = threading.Lock()
 # ==================== 历史记录 / 新链接（批 5-D + 批 6） ====================
 # 单文件去重库：seen_urls.json 是对象 {"url": {"book": 书名, "source": 来源}}
 _seen_urls = {}
+_seen_clean_index = {}          # 净链 → 历史原始键（历史脏链与新净链互认，不迁移存量）
 _seen_urls_loaded = False
 _seen_urls_lock = threading.RLock()
 
@@ -131,7 +132,7 @@ def _load_seen_urls():
 
     格式：{"url": {"book": …, "source": …}}
     """
-    global _seen_urls, _seen_urls_loaded
+    global _seen_urls, _seen_clean_index, _seen_urls_loaded
     with _seen_urls_lock:
         if _seen_urls_loaded:
             return
@@ -145,21 +146,30 @@ def _load_seen_urls():
         # 类型守卫：只接受 dict 格式，其他一律当空
         if not isinstance(data, dict):
             _seen_urls = {}
+            _seen_clean_index = {}
             _seen_urls_loaded = True
             return
 
         cleaned = {}
+        clean_index = {}
         for k, v in data.items():
             if not k:
                 continue
+            url_key = str(k)
             if isinstance(v, dict):
-                cleaned[str(k)] = {
+                cleaned[url_key] = {
                     "book": str(v.get("book", "")),
                     "source": str(v.get("source", "")),
                 }
             else:
-                cleaned[str(k)] = {"book": "", "source": ""}
+                cleaned[url_key] = {"book": "", "source": ""}
+            # ★ 历史键可能是带追踪参数的旧链：建一份净链索引用于互认，
+            #   但不回刷 seen_urls.json（存量保持原样）
+            net_url = clean_site_url(url_key)
+            if net_url and net_url not in clean_index:
+                clean_index[net_url] = url_key
         _seen_urls = cleaned
+        _seen_clean_index = clean_index
         _seen_urls_loaded = True
 
 
@@ -178,11 +188,16 @@ def _mark_seen(url, book="", source=""):
     """返回 True 表示这是新链接（之前没见过），False 表示见过"""
     if not url:
         return False
+    # ★ 统一按净链入库 + 比对：同一链接带不带追踪参数都算见过
+    net_url = clean_site_url(str(url).strip())
+    if not net_url:
+        return False
     _load_seen_urls()
     with _seen_urls_lock:
-        if url in _seen_urls:
+        if net_url in _seen_urls or net_url in _seen_clean_index:
             return False
-        _seen_urls[url] = {"book": str(book or ""), "source": str(source or "")}
+        _seen_urls[net_url] = {"book": str(book or ""), "source": str(source or "")}
+        _seen_clean_index[net_url] = net_url
         return True
 
 
@@ -275,6 +290,8 @@ def _stats_add_source_hits(label, n):
 _whitelist_common = set()
 _wl_loaded = False
 _wl_lock = threading.RLock()
+# ★ 净链 → 集合里的原始成员：历史脏链与新净链互认（不迁移存量白名单）
+_wl_clean_map = {}
 
 
 # 白名单词：标题 / 摘要 / url 命中任一 → 自动加白
@@ -308,8 +325,37 @@ def _make_list_loader(file_path, target_set, flag_name):
     return loader
 
 
-_load_whitelist = _make_list_loader(
+def _rebuild_wl_clean_map():
+    """按当前白名单集合重建「净链 → 原始成员」索引（调用方需持有 _wl_lock）"""
+    _wl_clean_map.clear()
+    for member in _whitelist_common:
+        net_url = clean_site_url(str(member or "").strip())
+        if net_url and net_url not in _wl_clean_map:
+            _wl_clean_map[net_url] = member
+
+
+def _wl_hit_locked(url):
+    """判断链接是否已加白（调用方需持有 _wl_lock；url 可以是净链或历史脏链）"""
+    raw = str(url or "").strip()
+    if not raw:
+        return False
+    if raw in _whitelist_common:
+        return True
+    member = _wl_clean_map.get(clean_site_url(raw))
+    return bool(member is not None and member in _whitelist_common)
+
+
+_wl_loader_base = _make_list_loader(
     WHITELIST_COMMON_FILE, _whitelist_common, "_wl_loaded")
+
+
+def _load_whitelist():
+    """懒加载白名单并重建净链索引（索引与集合必须同步）"""
+    _wl_loader_base()
+    with _wl_lock:
+        _rebuild_wl_clean_map()
+
+
 _load_whitelist_words = _make_list_loader(
     WHITELIST_WORDS_FILE, _whitelist_words, "_wlw_loaded")
 
@@ -483,7 +529,7 @@ class WebViewAppAdapter:
 
     def is_whitelisted(self, url):
         with _wl_lock:
-            return url in self.whitelist_common
+            return _wl_hit_locked(url)
 
     def should_stop(self):
         return _stop_event.is_set()
@@ -612,6 +658,7 @@ class Api:
         with _seen_urls_lock:
             n = len(_seen_urls)
             _seen_urls.clear()
+            _seen_clean_index.clear()
             _save_seen_urls()
         self.push_log(f"已重置历史记录（原 {n} 条 URL）")
         print(f"[seen_urls] cleared {n} 条")
@@ -623,7 +670,7 @@ class Api:
         _load_whitelist()
         _load_seen_urls()
         with _wl_lock:
-            whitelist_snapshot = set(_whitelist_common)
+            whitelist_snapshot = {clean_site_url(u) for u in _whitelist_common}
         result = []
         with _seen_urls_lock:
             seen_snapshot = list(_seen_urls.items())
@@ -634,7 +681,8 @@ class Api:
                 "url": url,
                 "book": meta.get("book", ""),
                 "source": meta.get("source", ""),
-                "is_white": url in whitelist_snapshot,
+                # ★ 历史脏链与当前净白名单互认
+                "is_white": clean_site_url(url) in whitelist_snapshot,
             })
         print(f"[seen_urls] load_history → {len(result)} 条")
         return result
@@ -664,12 +712,28 @@ class Api:
                 u = str(u or "").strip()
                 if not u:
                     continue
-                if op == "add" and u not in _whitelist_common:
-                    _whitelist_common.add(u)
+                # ★ 写侧统一落净链；读侧由 _wl_clean_map 兼容历史脏链
+                net_url = clean_site_url(u)
+                if not net_url:
+                    continue
+                member = _wl_clean_map.get(net_url)
+                if op == "add":
+                    if net_url in _whitelist_common:
+                        continue
+                    if member is not None and member in _whitelist_common:
+                        continue
+                    _whitelist_common.add(net_url)
+                    _wl_clean_map[net_url] = net_url
                     n += 1
-                elif op == "remove" and u in _whitelist_common:
-                    _whitelist_common.discard(u)
-                    n += 1
+                elif op == "remove":
+                    removed = False
+                    for cand in (u, net_url, member):
+                        if cand and cand in _whitelist_common:
+                            _whitelist_common.discard(cand)
+                            removed = True
+                    if removed:
+                        _wl_clean_map.pop(net_url, None)
+                        n += 1
             if n:
                 _save_whitelist()
             total = len(_whitelist_common)
@@ -694,6 +758,7 @@ class Api:
         with _wl_lock:
             n = len(_whitelist_common)
             _whitelist_common.clear()
+            _wl_clean_map.clear()
             _save_whitelist()
         self.push_log(f"已重置白名单（原 {n} 条）")
         print(f"[whitelist] cleared {n} 条")
@@ -1064,16 +1129,18 @@ class Api:
         for r in matched:
             src_label = classify_source(label, r)
             url = (r.get("url") or "").strip()
+            net_url = clean_site_url(url) if url else ""
 
-            # 命中白名单词 → 该 URL 自动加入白名单
+            # 命中白名单词 → 该 URL 自动加入白名单（写侧统一落净链）
             if _match_whitelist_word(r):
-                if url:
+                if net_url:
                     with _wl_lock:
-                        if url not in _whitelist_common:
-                            _whitelist_common.add(url)
+                        if not _wl_hit_locked(net_url):
+                            _whitelist_common.add(net_url)
+                            _wl_clean_map[net_url] = net_url
                             wl_dirty = True
 
-            key = (src_label, url)
+            key = (src_label, net_url or url)
             if url:
                 with _displayed_urls_lock:
                     if key in _displayed_urls:
@@ -1081,11 +1148,11 @@ class Api:
                     _displayed_urls.add(key)
 
             with _wl_lock:
-                is_white = bool(url) and url in _whitelist_common
+                is_white = bool(net_url) and _wl_hit_locked(net_url)
 
             # ★ 批 5-D：只对最终要推送的行判「新链接」
             #   （放在 _displayed_urls 去重之后，避免被过滤的行污染集合）
-            is_new = _mark_seen(url, book, src_label) if url else False
+            is_new = _mark_seen(net_url or url, book, src_label) if url else False
             self.push_row({
                 "source": src_label,
                 "title": r.get("title", ""),

@@ -33,13 +33,20 @@ class So360PCEngine(BaseEngine):
 
             items = page.evaluate(r"""
                 () => {
+                    const stripAnchor = (href) => {
+                        const i = href.indexOf('#');
+                        if (i < 0) return href;
+                        return /^#!?\//.test(href.slice(i)) ? href : href.slice(0, i);
+                    };
                     const cleanUrl = (raw) => {
                         if (!raw) return '';
                         let href = String(raw).trim();
                         if (!href) return '';
                         if (href.startsWith('//')) href = 'https:' + href;
                         if (!href.startsWith('http')) return '';
-                        return href.split('?')[0].split('#')[0];
+                        // ★ 只去锚点，query 留给 Python 统一清洗：
+                        //   data-mdurl 里可能带 ?id= 这类内容参数，切掉会打不开
+                        return stripAnchor(href);
                     };
 
                     const realTargetUrl = (block) => {

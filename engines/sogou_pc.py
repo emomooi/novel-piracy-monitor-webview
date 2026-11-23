@@ -82,9 +82,10 @@ class SogouPCEngine(BaseEngine):
                             finalUrl = longHref;
                         }
                         if (!finalUrl) return;
-                        finalUrl = finalUrl.split('?')[0].split('#')[0];
-                        if (seen.has(finalUrl)) return;
-                        seen.add(finalUrl);
+                        // ★ 去重 key 忽略 query，落库地址保留完整 query，交给 Python 统一清洗
+                        const key = finalUrl.split('?')[0].split('#')[0];
+                        if (seen.has(key)) return;
+                        seen.add(key);
 
                         const summaryEl = block.querySelector('.space-txt, .fz-mid, .text-layout') || block;
                         let summary = (summaryEl.innerText || '').replace(title, '').trim();
