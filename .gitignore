@@ -13,8 +13,11 @@ _trash/
 monitor_seen_*.json
 monitor_whitelist_*.json
 monitor_unwhite_links.json
+monitor_whitelist_common.json
 bookmarks.json
 history_results.json
+requirements-dev.txt
+seen_urls.json
 whitelist_words.json
 搜索统计.json
 搜索统计.txt
