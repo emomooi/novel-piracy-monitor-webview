@@ -90,11 +90,11 @@ class SogouMobileEngine(BaseEngine):
                                         .replace(/\s+/g, ' ').trim();
                         if (!title || title.length < 3) continue;
 
-                        // 搜狗返回的可能是相对路径 /link?url=...，用 .href 让浏览器补绝对地址
+                        // 用 .href 把相对链接补全为绝对地址
                         let longHref = (titleEl.href || titleEl.getAttribute('href') || '').trim();
                         if (longHref.startsWith('/')) longHref = 'https://m.sogou.com' + longHref;
 
-                        // 真实落地页：优先看 data-url，其次看外链
+                        // 取真实落地页
                         let finalUrl = '';
                         const duEls = block.querySelectorAll('[data-url]');
                         for (const el of duEls) {

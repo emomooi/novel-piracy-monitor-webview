@@ -1,15 +1,9 @@
 # engines/zhidao_mobile.py
 """百度知道 · 手机版（移动端入口：https://zhidao.baidu.com/index/?fr=&word=书名）
 
+手机版页面结构与 PC 版不同，按手机版 DOM 取标题、摘要与链接。
 常规模式搜这个入口；「深度模式」再叠加 PC 版（engines/zhidao.py）。
-
-手机版的页面逻辑和 PC 版完全不同，这里是按手机版的 DOM 重写的：
-1. 结果卡在 #new-search-list 里，一条一个 .w-solved-list-li；
-2. ★ 标题不是 <a href>，而是 .search-title[data-url="/question/xxx.html"]，
-   所以不能像 PC 版那样只扫 a[href*="/question/"]，要认 data-url 和卡片 id；
-3. 摘要 = .s-con .content，时间 + 回答者 = .explain（如「2025-11-26 赛玖久生活日记」）；
-4. 手机版是滚动加载的，翻页除了带 pn= 参数，还会顺手滚到底把后面内容滚出来；
-5. 没结果时页面给「未找到相关问题」（.new-noresult），属于正常情况，不当报错。
+翻页带 pn= 参数并滚动加载；无结果的提示属于正常情况，不当报错。
 """
 import time
 from urllib.parse import quote
@@ -33,7 +27,7 @@ class ZhidaoMobileEngine(BaseEngine):
             url += f"&pn={offset}"
         return url
 
-    # 手机版结果区：认 data-url / 卡片 id，再兜底扫一遍普通链接
+    # 手机版结果区提取
     EXTRACT_JS = r"""
         () => {
             const clean = (s) => (s || '').replace(/\s+/g, ' ').trim();

@@ -229,11 +229,7 @@ class BaseEngine:
 
     @staticmethod
     def clean_content_url(url):
-        """源链接专用清理：保留完整地址（含查询串）。
-
-        跳转壳链接（如 so.com/jump?u=... / weixin.sogou.com/link?url=...）
-        的价值全在查询串里，截断后就废了，所以这里只做最基本的清洗。
-        """
+        """源链接专用清理：保留完整地址（含查询串），只做最基本的归一。"""
         if not url:
             return ''
         v = str(url).strip()

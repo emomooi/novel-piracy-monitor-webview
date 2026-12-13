@@ -1,12 +1,8 @@
 # engines/baidu_mobile.py
 """百度手机版（m.baidu.com/s?word=书名）。
 
-和百度 PC 版（baidu.py）的区别：
-- 结果卡片是 div.c-result，卡片自带的 data-log 里就写着真实落地页（mu 字段），
-  不用像 PC 版那样一条条点开跳转链，快很多、也不容易被风控
-- 只有极少数卡片没带 mu 时，才退回去点开链接解析
-
-常规模式搜手机版，深度模式再加搜 PC 版（见 config.SOURCE_GROUPS）。
+结果卡片自带真实落地页，抓取比 PC 版快、也更不容易被风控。
+常规模式搜手机版，深度模式再叠加 PC 版（见 config.SOURCE_GROUPS）。
 """
 import json
 import re
@@ -36,7 +32,7 @@ class BaiduMobileEngine(BaseEngine):
 
     @staticmethod
     def _real_url_from_click_info(raw):
-        """从卡片的 data-click-info 里抠出真实网址（百度把原网址转义了两层）"""
+        """从卡片附加信息里解出真实网址（个别卡片没有落地页时才用）。"""
         if not raw:
             return ''
         try:
@@ -131,7 +127,7 @@ class BaiduMobileEngine(BaseEngine):
                         if (!title) return;
                         if (title.indexOf('大家还在搜') === 0 || title.indexOf('大家还在看') === 0) return;
 
-                        // 百度自己把真实网址存在卡片的 data-log 里（mu 字段）
+                        // 从卡片数据里取真实网址
                         let mu = '';
                         const dlog = block.getAttribute('data-log') || '';
                         if (dlog) {
@@ -199,7 +195,7 @@ class BaiduMobileEngine(BaseEngine):
                 if raw_url and raw_url.lower().startswith('http'):
                     real_url = raw_url
                 else:
-                    # 卡片里既没有 mu 也抠不出真实网址 → 跳过（点开这类卡片往往是相关搜索页）
+                    # 拿不到真实网址就跳过（这类卡片点开往往是相关搜索页）
                     continue
 
                 low = real_url.lower()

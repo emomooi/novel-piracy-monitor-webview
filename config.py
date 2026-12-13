@@ -232,9 +232,7 @@ BLOCKED_DOMAINS = (
     'weixin.sogou.com', 'pic.sogou.com', 'v.sogou.com',
     'zhihu.sogou.com', 'hanyu.sogou.com', 'fanyi.sogou.com',
     'wenwen.sogou.com', 'zhihu.com', 'weixin.qq.com',
-    # ★ 微博的正文页必须保留：微博引擎的结果 URL 本身就是 weibo.com / m.weibo.cn，
-    #    如果把域名整体屏蔽掉，微博/微博移动会 100% 抓不到东西。
-    #    搜索页和话题聚合页改由 BLOCKED_URL_TOKENS 精确拦截。
+    # 微博正文页需保留；搜索页 / 话题聚合页由 BLOCKED_URL_TOKENS 精确拦截。
 )
 
 BLOCKED_URL_TOKENS = (

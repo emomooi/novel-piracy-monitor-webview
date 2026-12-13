@@ -44,13 +44,12 @@ class So360PCEngine(BaseEngine):
                         if (!href) return '';
                         if (href.startsWith('//')) href = 'https:' + href;
                         if (!href.startsWith('http')) return '';
-                        // ★ 只去锚点，query 留给 Python 统一清洗：
-                        //   data-mdurl 里可能带 ?id= 这类内容参数，切掉会打不开
+                        // 只去锚点，query 留给 Python 统一清洗
                         return stripAnchor(href);
                     };
 
                     const realTargetUrl = (block) => {
-                        // 360 把真实网址放在 data-mdurl 属性里
+                        // 从卡片属性里取真实网址
                         const el = block.querySelector('[data-mdurl]');
                         if (el) return cleanUrl(el.getAttribute('data-mdurl'));
                         return '';

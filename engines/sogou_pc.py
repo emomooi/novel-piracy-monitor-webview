@@ -66,7 +66,7 @@ class SogouPCEngine(BaseEngine):
                         const title = (titleEl.innerText || titleEl.textContent || '').replace(/\s+/g, ' ').trim();
                         if (!title || title.length < 3) return;
 
-                        // ★ 搜狗返回的是相对路径 /link?url=...，用 .href 让浏览器补全为绝对地址
+                        // 用 .href 把相对链接补全为绝对地址
                         let longHref = (titleEl.href || titleEl.getAttribute('href') || '').trim();
                         if (longHref.startsWith('/')) {
                             longHref = 'https://www.sogou.com' + longHref;

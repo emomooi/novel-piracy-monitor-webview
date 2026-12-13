@@ -20,7 +20,7 @@ class ToutiaoMobileEngine(BaseEngine):
 
     @staticmethod
     def _extract_real_url(href):
-        # 头条跳转链接的 url= 参数里往往是个中间页；需要优先解析真实落地页 h5_url
+        # 解析跳转链，取真实落地页
         if not href:
             return ''
         href = href.strip()
@@ -35,7 +35,7 @@ class ToutiaoMobileEngine(BaseEngine):
                 target = (qs.get('url') or [''])[0]
                 if target:
                     target = unquote(target)
-                    # 先看是否是中间页 url 参数里嵌套了真正落地页：...&h5_url=... 
+                    # 中间页参数里可能再嵌一层真实地址 
                     try:
                         nested = urlparse(target)
                         nested_qs = parse_qs(nested.query)
@@ -160,7 +160,7 @@ class ToutiaoMobileEngine(BaseEngine):
                 real = self._extract_real_url(it.get('href', ''))
                 if not real:
                     continue
-                # 只过滤明显的搜索页/导航页，不过滤真实落地页；头条的 "search/jump" 可能只是中间跳转链，不代表无效结果。
+                # 只过滤明显的搜索页/导航页，保留真实落地页。
                 if any(d in real.lower() for d in ('so.toutiao.com/search?', 'so.toutiao.com/search?keyword=', 'zjurl.cn')):
                     continue
                 if real in seen_urls:

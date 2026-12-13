@@ -43,7 +43,7 @@ class BaiduEngine(BaseEngine):
                         const title = titleEl ? titleEl.innerText.trim() : '';
                         if (!title) return;
 
-                        // ★ 从 data-feedback 拿真实 URL（百度在结果卡片里嵌了 JSON）
+                        // 从卡片数据里取真实 URL
                         let agentJump = '';
                         let href = '';
                         const fbEl = block.querySelector('[data-feedback]');
@@ -152,8 +152,7 @@ class BaiduEngine(BaseEngine):
                     continue
 
                 if it.get('isZhinengti'):
-                    # ★ 智能体：不真开浏览器页面，用当前会话上下文直接跟一次跳转链拿真链
-                    #   （复用登录 cookies，等价于插件里的 fetch(..., { redirect:'follow', credentials:'include' })）
+                    # 智能体：跟一次跳转拿真实落地页（失败用快照页兜底）
                     agent_jump = (it.get('agentJump') or '').strip()
                     if agent_jump.startswith('http://'):
                         agent_jump = 'https://' + agent_jump[7:]
