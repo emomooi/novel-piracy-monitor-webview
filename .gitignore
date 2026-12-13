@@ -5,6 +5,7 @@ __pycache__/
 build/
 dist/
 .codeartsdoer/
+.security/
 
 # 运行时数据（用户本地数据，不进 git）
 baidu_engine_data/
