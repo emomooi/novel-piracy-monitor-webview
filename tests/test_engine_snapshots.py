@@ -96,10 +96,10 @@ URL_SNAPSHOTS = {
         "https://www.sogou.com/web?query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D&page=1000",
     ),
     SogouWeixinEngine: (
-        "https://weixin.sogou.com/weixin?query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D&type=2&ie=utf8&page=1",
-        "https://weixin.sogou.com/weixin?query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D&type=2&ie=utf8&page=2",
-        "https://weixin.sogou.com/weixin?query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D&type=2&ie=utf8&page=3",
-        "https://weixin.sogou.com/weixin?query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D&type=2&ie=utf8&page=1000",
+        "https://www.sogou.com/iweixin?tab=weixin_vertical&query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D",
+        "https://www.sogou.com/iweixin?tab=weixin_vertical&query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D",
+        "https://www.sogou.com/iweixin?tab=weixin_vertical&query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D",
+        "https://www.sogou.com/iweixin?tab=weixin_vertical&query=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D",
     ),
     TiebaEngine: (
         "https://tieba.baidu.com/f/search/res?ie=utf-8&qw=%E6%98%9F%E6%B2%B3%20%E4%B9%A6%E5%90%8D&pn=0",

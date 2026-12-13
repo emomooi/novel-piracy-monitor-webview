@@ -27,7 +27,7 @@
   /* 页签哨兵值：表示「不过滤来源」 */
   var TAB_ALL = '全部';
 
-  /* 右键菜单「打开源链接」用的引擎搜索页 URL（只挪位置，不改内容） */
+  /* 右键菜单「打开源链接」用的引擎搜索页 URL */
   var ENGINE_URL = {
     'baidu':          'https://www.baidu.com/s?wd=',
     'baidu_mobile':   'https://m.baidu.com/s?word=',
@@ -41,7 +41,7 @@
     'zhidao':         'https://zhidao.baidu.com/search?word=',
     'zhidao_mobile':  'https://zhidao.baidu.com/search?word=',
     'tieba':          'https://tieba.baidu.com/f/search/res?qw=',
-    'sogou_weixin':   'https://weixin.sogou.com/weixin?type=2&query=',
+    'sogou_weixin':   'https://www.sogou.com/iweixin?tab=weixin_vertical&query=',
     'weibo_mobile':   'https://s.weibo.com/weibo?q='
   };
 

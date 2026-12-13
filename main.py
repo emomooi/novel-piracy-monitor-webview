@@ -583,7 +583,7 @@ class WebViewAppAdapter:
 
 
 def _max_pages_for_engine(engine_id, pages, api=None):
-    if engine_id in ("quark", "quark_cn", "toutiao_pc"):
+    if engine_id in ("quark", "quark_cn", "toutiao_pc", "sogou_weixin"):
         return 1
     if pages == "auto" or pages == "":
         return 10
@@ -1357,7 +1357,7 @@ class Api:
 
                     self.push_log(f"第 {i}/{total} 个引擎：{label}")
 
-                    # 夸克与头条PC不翻页；auto / 空 = 10 页
+                    # 夸克、头条PC、微信不翻页；auto / 空 = 10 页
                     max_pages = _max_pages_for_engine(engine_id, pages, self)
 
                     all_results_count, job_matched = self._run_one_engine(

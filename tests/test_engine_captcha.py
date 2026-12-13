@@ -74,9 +74,7 @@ CAPTCHA_FEATURE_SNAPSHOTS = {
         ),
     },
     "sogou_weixin": {
-        "JUMP_CAPTCHA_URL_TOKENS": ("antispider", "verify", "captcha"),
-        "JUMP_CAPTCHA_TEXT_TOKENS": ("verifycode", "请输入验证码", "人机验证"),
-        "SEARCH_CAPTCHA_URL_TOKENS": ("captcha", "verify"),
+        "SEARCH_CAPTCHA_URL_TOKENS": ("captcha", "verify", "antispider"),
         "SEARCH_CAPTCHA_TEXT_TOKENS": ("验证码", "人机验证"),
     },
     "quark": {
