@@ -294,6 +294,7 @@ TRACK_LOOSE_HOST_RE = re.compile(
 NETDISK_S_HOSTS = {
     'pan.baidu.com', 'yun.baidu.com', 'pan.quark.cn',
     'drive.quark.cn', 'drive.uc.cn', 'fast.uc.cn',
+    'pan.xunlei.com',
 }
 NETDISK_S_KEEP = {'pwd', 'password', 'public'}
 
@@ -345,14 +346,7 @@ def _should_drop_param(key, loose):
 
 
 def clean_site_url(url):
-    """按站点清洗落库地址：去锚点 + 只删确定的追踪参数。
-
-    - 微信文章整站不动 query（搜狗签名链删一个参数就打不开）；
-    - 智能体真链保留 query（会话参数丢了没法重现对话）；
-    - 跳转壳（/link、/jump）的 query 只是跟踪参数，整段丢掉；
-    - 网盘 /s/<短码> 只留 pwd / password / UC 的 public；
-    - 知道 /question/、微博详情把 query 整段丢掉。
-    """
+    """按站点清洗落库地址：去锚点，只删确定的追踪参数，保留内容与鉴权参数。"""
     s = strip_url_anchor(url)
     try:
         parts = urlsplit(s)
