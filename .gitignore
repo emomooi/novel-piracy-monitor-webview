@@ -30,3 +30,6 @@ _hb*.txt
 _t_*
 seen_urls.json
 PROJECT_MEMO.md
+
+# 发布脚本（本地用，不进 git）
+push_release.py
